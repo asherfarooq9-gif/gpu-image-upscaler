@@ -1,0 +1,23 @@
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev,train]"
+      - run: ruff check .
+      - run: pytest -q
+      - name: Train, gate and register a tiny model
+        run: python -m upscaler.train v1 --steps 60 --width 8 --blocks 1 --batch 4 --models /tmp/models
+      - name: Load the committed model
+        run: python -c "from pathlib import Path; from upscaler.registry import Registry; r = Registry(Path('models')); print(r.load(r.active())[1])"

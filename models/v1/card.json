@@ -1,0 +1,8 @@
+{
+  "version": "v1",
+  "width": 16,
+  "blocks": 2,
+  "sha256": "0d9d9720bc167872b3f9a72db4df4c12a5b6d1b5cfbf785dcc081d0a0ed6f84a",
+  "psnr_db": 37.648,
+  "bicubic_psnr_db": 37.18
+}
