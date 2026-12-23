@@ -77,6 +77,8 @@ def test_promotion_gate_and_rollback(tmp_path):
         registry.promote("v3")
     with pytest.raises(RegistryError, match="bicubic"):
         registry.promote("v4")
+    with pytest.raises(RegistryError, match="already live"):
+        registry.promote("v2")
     assert registry.active() == "v2"
     assert registry.rollback() == "v1"
     assert registry.active() == "v1"
@@ -96,6 +98,9 @@ def test_registry_rejects_tampering_overwrites_and_bad_names(tmp_path):
         file.write(b"x")
     with pytest.raises(RegistryError, match="checksum"):
         registry.load("v1")
+    with pytest.raises(RegistryError, match="checksum"):
+        registry.promote("v1")
+    assert registry.history() == []
 
 
 def test_queue_order_retry_and_limit(tmp_path):

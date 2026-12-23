@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -33,6 +34,7 @@ class Registry:
     def __init__(self, root: Path) -> None:
         self.root = root
         self._state = root / "active.json"
+        self._lock = threading.Lock()
 
     def save(
         self, model: Upscaler, version: str, *, width: int, blocks: int,
@@ -76,22 +78,26 @@ class Registry:
 
     def promote(self, version: str) -> None:
         """Make a version live, only if it beats bicubic and does not regress."""
-        candidate = self.card(version)
+        _, candidate = self.load(version)  # Damaged weights must fail here, not in the worker.
         if candidate.psnr_db <= candidate.bicubic_psnr_db:
             raise RegistryError(f"{version} does not beat bicubic")
-        history = self.history()
-        if history:
-            floor = self.card(history[-1]).psnr_db - MAX_REGRESSION_DB
-            if candidate.psnr_db < floor:
-                raise RegistryError(f"{version} regresses: {candidate.psnr_db} < {floor:.3f} dB")
-        self._write([*history, version])
+        with self._lock:
+            history = self.history()
+            if history:
+                if history[-1] == version:
+                    raise RegistryError(f"{version} is already live")
+                floor = self.card(history[-1]).psnr_db - MAX_REGRESSION_DB
+                if candidate.psnr_db < floor:
+                    raise RegistryError(f"{version} regresses: {candidate.psnr_db} < {floor:.3f}")
+            self._write([*history, version])
 
     def rollback(self) -> str:
-        history = self.history()
-        if len(history) < 2:
-            raise RegistryError("no earlier version to roll back to")
-        self._write(history[:-1])
-        return history[-2]
+        with self._lock:
+            history = self.history()
+            if len(history) < 2:
+                raise RegistryError("no earlier version to roll back to")
+            self._write(history[:-1])
+            return history[-2]
 
     def _write(self, history: list[str]) -> None:
         temporary = self._state.with_suffix(".tmp")

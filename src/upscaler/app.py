@@ -19,6 +19,7 @@ from .worker import Worker
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 4_000_000
+MAX_SIDE = 8192  # A one-pixel-high strip would otherwise need thousands of tiles.
 FORMATS = ("PNG", "JPEG", "WEBP")
 
 
@@ -109,8 +110,10 @@ def _validate(data: bytes) -> None:
     try:
         with Image.open(io.BytesIO(data), formats=FORMATS) as image:
             width, height = image.size
-            if width * height > MAX_PIXELS:
-                raise HTTPException(413, "image has more than 4 million pixels")
+            if width * height > MAX_PIXELS or max(width, height) > MAX_SIDE:
+                raise HTTPException(413, "image is over 4 million pixels or 8192 on one side")
+            if image.mode.startswith(("I", "F")):
+                raise HTTPException(422, "only 8-bit images are supported")
             image.load()
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
         raise HTTPException(422, "body must be a valid PNG, JPEG or WebP image") from None

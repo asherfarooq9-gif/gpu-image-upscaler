@@ -78,6 +78,10 @@ def test_bad_uploads_are_rejected(client, monkeypatch):
     assert status(b"not an image") == 422
     assert status(png()[:-30]) == 422
     assert status(png((2001, 2000))) == 413
+    assert status(png((8193, 1))) == 413
+    deep = io.BytesIO()
+    Image.new("I;16", (8, 8), 30000).save(deep, "PNG")
+    assert status(deep.getvalue()) == 422
     monkeypatch.setattr(app_module, "MAX_BYTES", 10)
     assert status(png()) == 413
 

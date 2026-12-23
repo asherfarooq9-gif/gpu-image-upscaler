@@ -74,7 +74,7 @@ curl -H "Authorization: Bearer $UPSCALER_API_KEY" localhost:8000/v1/jobs/JOB_ID/
 
 | Endpoint | Key | Purpose |
 | --- | --- | --- |
-| `POST /v1/jobs` | user | Queue a PNG, JPEG or WebP (10 MiB, 4 megapixels) |
+| `POST /v1/jobs` | user | Queue an 8-bit PNG, JPEG or WebP (10 MiB, 4 megapixels, 8192 pixels a side) |
 | `GET /v1/jobs/{id}` | user | Status, attempts, model version, time |
 | `GET /v1/jobs/{id}/image` | user | The result |
 | `GET /v1/metrics` | admin | Queue counts, p50 and p95 time, peak GPU memory |
